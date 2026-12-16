@@ -1,8 +1,8 @@
-package com.vedant.nullapp.app.di
+package com.vedant.nullapp.di
 
 import com.vedant.nullapp.agent.provider.AgentConfig
 import com.vedant.nullapp.agent.provider.AgentKeys
-import com.vedant.nullapp.app.BuildConfig
+import com.vedant.nullapp.BuildConfig
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

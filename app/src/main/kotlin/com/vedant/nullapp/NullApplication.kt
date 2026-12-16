@@ -1,4 +1,4 @@
-package com.vedant.nullapp.app
+package com.vedant.nullapp
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp

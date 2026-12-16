@@ -1,4 +1,4 @@
-package com.vedant.nullapp.app
+package com.vedant.nullapp
 
 import android.content.Intent
 import android.os.Bundle
