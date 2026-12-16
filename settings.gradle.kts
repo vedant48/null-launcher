@@ -18,6 +18,7 @@ rootProject.name = "null"
 
 include(":app")
 include(":ui-shell")
+include(":updater")
 include(":agent-core")
 include(":core:model")
 include(":core:designsystem")

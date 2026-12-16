@@ -1,6 +1,7 @@
 package com.vedant.nullapp.di
 
 import com.vedant.nullapp.agent.provider.AgentConfig
+import com.vedant.nullapp.updater.AppVersion
 import com.vedant.nullapp.agent.provider.AgentKeys
 import com.vedant.nullapp.BuildConfig
 import dagger.Module
@@ -24,6 +25,10 @@ object AppModule {
         gemini = BuildConfig.GEMINI_API_KEY,
         openAi = BuildConfig.OPENAI_API_KEY,
     )
+
+    @Provides
+    @Singleton
+    fun provideAppVersion(): AppVersion = AppVersion(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
 
     @Provides
     @Singleton

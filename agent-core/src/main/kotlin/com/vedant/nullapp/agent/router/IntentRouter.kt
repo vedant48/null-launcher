@@ -162,5 +162,12 @@ class IntentRouter @Inject constructor(
             body = "Handed the query to your browser.",
             bullets = listOf(action.target),
         )
+
+        ActionKind.INSTALL_UPDATE -> SummaryCard(
+            id = Ids.newCardId(),
+            headline = "Update started",
+            body = "A verified APK went to the system installer.",
+            bullets = listOf(action.target),
+        )
     }
 }

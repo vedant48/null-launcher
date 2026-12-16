@@ -27,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import com.vedant.nullapp.core.designsystem.theme.NullRadius
 import com.vedant.nullapp.core.designsystem.theme.NullSpacing
 import com.vedant.nullapp.core.model.TurnRecord
 import com.vedant.nullapp.core.model.TurnStatus
+import com.vedant.nullapp.updater.UpdateState
 import com.vedant.nullapp.shell.card.ActionConfirmCardView
 import com.vedant.nullapp.shell.card.CardHost
 import com.vedant.nullapp.shell.component.CommandBar
@@ -51,12 +53,16 @@ fun LauncherRoute(
     LaunchedEffect(command) {
         if (!command.isNullOrBlank()) viewModel.submit(command)
     }
+    val context = LocalContext.current
     LauncherScreen(
         state = state,
         onSubmit = viewModel::submit,
         onConfirm = viewModel::confirm,
         onDismiss = viewModel::dismiss,
         onDismissError = viewModel::dismissError,
+        onRequestUpdate = viewModel::requestUpdate,
+        onDismissUpdate = viewModel::dismissUpdate,
+        onAllowInstalls = { context.startActivity(viewModel.updatePermissionIntent()) },
     )
 }
 
@@ -67,6 +73,9 @@ fun LauncherScreen(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onDismissError: () -> Unit,
+    onRequestUpdate: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
+    onAllowInstalls: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -121,6 +130,14 @@ fun LauncherScreen(
                     }
                 }
             }
+
+            UpdateRow(
+                update = state.update,
+                canInstall = state.canInstallUpdate,
+                onGet = onRequestUpdate,
+                onAllow = onAllowInstalls,
+                onDismiss = onDismissUpdate,
+            )
 
             state.error?.let { message ->
                 ErrorStrip(message = message, onDismiss = onDismissError)
@@ -216,6 +233,65 @@ private fun EmptyState(onSubmit: (String) -> Unit) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdateRow(
+    update: UpdateState,
+    canInstall: Boolean,
+    onGet: () -> Unit,
+    onAllow: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val message: String
+    val actionLabel: String
+    val action: () -> Unit
+    when (update) {
+        is UpdateState.Available -> {
+            message = "Null ${update.versionName} is out"
+            actionLabel = if (canInstall) "Get it" else "Allow installs"
+            action = if (canInstall) onGet else onAllow
+        }
+        is UpdateState.Downloading -> {
+            message = "Downloading the update"
+            actionLabel = ""
+            action = {}
+        }
+        is UpdateState.Ready -> {
+            message = "Installer opened for ${update.versionName}"
+            actionLabel = "Dismiss"
+            action = onDismiss
+        }
+        is UpdateState.Failed -> {
+            message = update.message
+            actionLabel = "Dismiss"
+            action = onDismiss
+        }
+        UpdateState.Checking, UpdateState.Idle -> return
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = NullSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (update is UpdateState.Failed) NullPalette.Danger else NullPalette.InkMuted,
+        )
+        if (actionLabel.isNotEmpty()) {
+            Text(
+                text = actionLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = NullPalette.Ink,
+                modifier = Modifier
+                    .clickable { action() }
+                    .padding(NullSpacing.xs),
+            )
         }
     }
 }
