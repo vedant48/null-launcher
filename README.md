@@ -91,11 +91,11 @@ Repository secrets used by `.github/workflows/release.yml`:
 | Secret | What it is |
 | --- | --- |
 | `NULL_KEYSTORE_BASE64` | The keystore file, base64-encoded |
-| `NULL_KEYSTORE_PASSWORD` | Keystore password |
+| `NULL_STORE_PASSWORD` | Keystore password |
 | `NULL_KEY_ALIAS` | Key alias inside the keystore |
-| `NULL_KEY_PASSWORD` | Password for that key |
+| `NULL_KEY_PASS` | Password for that key |
 
-The build reads them as environment variables (`NULL_KEYSTORE_PATH`, `NULL_KEYSTORE_PASSWORD`, `NULL_KEY_ALIAS`, `NULL_KEY_PASSWORD`). With no keystore present, `assembleRelease` produces an unsigned APK and nothing else changes, so a local build never needs the key.
+The build reads them as environment variables (`NULL_KEYSTORE_PATH`, `NULL_KEYSTORE_PASSWORD`, `NULL_KEY_ALIAS`, `NULL_KEY_PASSWORD`); the workflow maps the two password secrets onto the last two. With no keystore present, `assembleRelease` produces an unsigned APK and nothing else changes, so a local build never needs the key.
 
 Pushing a `v*` tag builds one APK per ABI plus a universal APK and attaches all four to the GitHub Release.
 
