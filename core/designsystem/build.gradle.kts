@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.vedant.null.core.designsystem"
+    namespace = "com.vedant.nulllauncher.core.designsystem"
     compileSdk = 35
     defaultConfig {
         minSdk = 26
