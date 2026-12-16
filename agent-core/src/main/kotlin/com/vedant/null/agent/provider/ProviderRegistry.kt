@@ -3,6 +3,7 @@ package com.vedant.null.agent.provider
 import com.vedant.null.core.model.ProviderKind
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.jvm.JvmSuppressWildcards
 
 @Singleton
 class ProviderRegistry @Inject constructor(

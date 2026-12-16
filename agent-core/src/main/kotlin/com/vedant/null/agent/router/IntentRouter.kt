@@ -43,7 +43,7 @@ class IntentRouter @Inject constructor(
             is FastPathMatch.OpenApp -> {
                 val app = appLookup.findPackage(match.appName)
                 if (app != null) {
-                    return run(
+                    return executeAction(
                         PendingAction(ActionKind.OPEN_APP, app.label, app.packageName),
                         RouteSource.FAST_PATH,
                     )
@@ -55,9 +55,9 @@ class IntentRouter @Inject constructor(
                     is LinkDecision.Allowed -> {
                         val action = PendingAction(ActionKind.DEEP_LINK, match.label, decision.uri, match.risk)
                         if (match.risk == RiskLevel.HIGH) {
-                            confirm(action, RouteSource.FAST_PATH)
+                            awaitConfirmation(action, RouteSource.FAST_PATH)
                         } else {
-                            run(action, RouteSource.FAST_PATH)
+                            executeAction(action, RouteSource.FAST_PATH)
                         }
                     }
 
@@ -68,7 +68,7 @@ class IntentRouter @Inject constructor(
                 }
             }
 
-            is FastPathMatch.WebSearch -> return run(
+            is FastPathMatch.WebSearch -> return executeAction(
                 PendingAction(ActionKind.WEB_SEARCH, "Search the web", match.query),
                 RouteSource.FAST_PATH,
             )
@@ -84,7 +84,7 @@ class IntentRouter @Inject constructor(
                 when {
                     card == null -> RouterOutcome(source, error = "The model returned no card")
                     card is ActionConfirmCard -> when (val decision = DeepLinkPolicy.validate(card.action.target)) {
-                        is LinkDecision.Allowed -> confirm(card.action.copy(target = decision.uri), source)
+                        is LinkDecision.Allowed -> awaitConfirmation(card.action.copy(target = decision.uri), source)
                         is LinkDecision.Rejected -> RouterOutcome(
                             source,
                             error = "The model asked for a blocked action: ${decision.reason}",
@@ -105,10 +105,10 @@ class IntentRouter @Inject constructor(
             is LinkDecision.Allowed -> action.copy(target = decision.uri)
             is LinkDecision.Rejected -> return RouterOutcome(source, error = "That action is not allowed: ${decision.reason}")
         }
-        return run(validated, source)
+        return executeAction(validated, source)
     }
 
-    private suspend fun confirm(pending: PendingAction, source: RouteSource): RouterOutcome {
+    private fun awaitConfirmation(pending: PendingAction, source: RouteSource): RouterOutcome {
         val card = ActionConfirmCard(
             id = Ids.newCardId(),
             headline = pending.label,
@@ -121,7 +121,7 @@ class IntentRouter @Inject constructor(
         return RouterOutcome(source, card = card, pendingAction = pending)
     }
 
-    private suspend fun run(action: PendingAction, source: RouteSource): RouterOutcome =
+    private suspend fun executeAction(action: PendingAction, source: RouteSource): RouterOutcome =
         when (val result = linkExecutor.open(action)) {
             is ExecutionResult.Opened -> RouterOutcome(
                 source,

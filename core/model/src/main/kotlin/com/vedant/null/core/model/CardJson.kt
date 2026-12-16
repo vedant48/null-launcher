@@ -15,10 +15,14 @@ object CardJson {
         isLenient = true
     }
 
-    private val cardSerializer = GenUiCard.serializer()
+    private val cardSerializer = GenUiCardSerializer
     private val listSerializer = ListSerializer(cardSerializer)
 
-    fun encodeCard(card: GenUiCard): String = format.encodeToString(cardSerializer, card)
+    fun encodeCard(card: GenUiCard): String = when (card) {
+        is SummaryCard -> format.encodeToString(SummaryCard.serializer(), card)
+        is ComparisonCard -> format.encodeToString(ComparisonCard.serializer(), card)
+        is ActionConfirmCard -> format.encodeToString(ActionConfirmCard.serializer(), card)
+    }
 
     fun decodeCard(raw: String): GenUiCard? =
         runCatching { format.decodeFromString(cardSerializer, raw) }.getOrNull()
