@@ -8,6 +8,14 @@ This repository is **Phase 1: The Shell**.
   <img src="docs/branding/null-logo.jpg" alt="Null" width="320">
 </p>
 
+## Screens
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="The Null shell: status strip, mark, command bar" width="300">
+</p>
+
+The shell running on a Pixel-class emulator (API 34): clock and battery, the active agent pill (`on-device` when no model key is set), the mark, and the command bar. Captured from the running app by `.github/workflows/screenshots.yml`, not a mockup.
+
 ## What Phase 1 does
 
 - **Launcher.** The app declares `CATEGORY_HOME`, so Android can set it as the default home screen. One screen: status strip, card stack, command bar.
