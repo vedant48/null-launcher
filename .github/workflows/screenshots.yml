@@ -44,42 +44,105 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            set -e
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n com.vedant.nullapp/.MainActivity
-            sleep 10
+            set -eo pipefail
+            APK=app/build/outputs/apk/debug/app-debug.apk
+            PKG=com.vedant.nullapp
             mkdir -p docs/screenshots
+
+            dump_ui() {
+              adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+              adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1 || true
+            }
+
+            foreground() {
+              adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true
+            }
+
+            adb install -r "$APK"
+            adb shell am start -n $PKG/.MainActivity
+            sleep 10
             adb exec-out screencap -p > docs/screenshots/home.png
+            echo "foreground after launch: $(foreground)"
 
-            # Read the command bar's text field from the accessibility tree instead of guessing pixels.
-            adb shell uiautomator dump /sdcard/ui.xml > /dev/null
-            adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null
-            BOUNDS=$(grep -o 'class="android.widget.EditText"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' /tmp/ui.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
-            X1=$(echo "$BOUNDS" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1/')
-            Y1=$(echo "$BOUNDS" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\2/')
-            X2=$(echo "$BOUNDS" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
-            Y2=$(echo "$BOUNDS" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
-            if [ -z "$X1" ] || [ -z "$Y2" ]; then X1=200; Y1=2000; X2=880; Y2=2100; fi
-            echo "command bar field bounds: $X1,$Y1 - $X2,$Y2"
-            adb shell input tap $(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))
+            SIZE=$(adb shell wm size | tr -d '\r' | sed 's/.*: //')
+            W=${SIZE%x*}
+            H=${SIZE#*x}
+            echo "screen: ${W}x${H}"
+
+            dump_ui
+            tr '>' '\n' < /tmp/ui.xml | grep 'class="android.widget.EditText"' > /tmp/field.txt || true
+            echo "edit text nodes:"; cat /tmp/field.txt
+            FIELD=$(head -1 /tmp/field.txt)
+            FB=$(echo "$FIELD" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' || true)
+            echo "field bounds: $FB"
+            FX1=$(echo "$FB" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1/')
+            FY1=$(echo "$FB" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\2/')
+            FX2=$(echo "$FB" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\3/')
+            FY2=$(echo "$FB" | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\4/')
+
+            TAPX=""
+            TAPY=""
+            if [ -n "$FX1" ] && [ -n "$FY2" ] && [ "$FY2" -gt $(( H * 70 / 100 )) ]; then
+              TAPX=$(( (FX1 + FX2) / 2 ))
+              TAPY=$(( (FY1 + FY2) / 2 ))
+            fi
+            if [ -z "$TAPX" ]; then
+              echo "no usable field bounds, falling back to the bar area"
+              TAPX=$(( W / 2 ))
+              TAPY=$(( H * 92 / 100 ))
+            fi
+            echo "tapping command bar at ${TAPX},${TAPY}"
+            adb shell input tap "$TAPX" "$TAPY"
             sleep 2
-            adb shell input text 'what%scan%syou%sdo'
-            sleep 1
-            adb shell input keyevent 66
-            sleep 5
-            adb exec-out screencap -p > docs/screenshots/card.png
 
+            adb shell input text 'what%scan%syou%sdo'
+            sleep 2
+            dump_ui
+            tr '>' '\n' < /tmp/ui.xml | grep 'class="android.widget.EditText"' > /tmp/field2.txt || true
+            echo "field after typing:"; cat /tmp/field2.txt
+            if ! grep -q 'what can you do' /tmp/field2.txt; then
+              echo "text did not land in the field"
+              adb exec-out screencap -p > docs/screenshots/debug-typing.png
+              exit 1
+            fi
+
+            # Send: right-most clickable node in the bottom fifth of the screen.
+            tr '>' '\n' < /tmp/ui.xml | grep 'clickable="true"' > /tmp/clickable.txt || true
+            SEND=$(awk -v h="$H" '
+              {
+                if (match($0, /bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"/)) {
+                  b = substr($0, RSTART, RLENGTH)
+                  gsub(/[^0-9]/, " ", b)
+                  split(b, n, " ")
+                  cx = (n[1] + n[3]) / 2
+                  cy = (n[2] + n[4]) / 2
+                  if (cy > h * 0.75 && cx > best) { best = cx; by = cy }
+                }
+              }
+              END { if (best > 0) printf "%d %d", best, by }
+            ' /tmp/clickable.txt)
+            echo "send button at: $SEND"
+            if [ -n "$SEND" ]; then
+              adb shell input tap $SEND
+            else
+              adb shell input keyevent 66
+            fi
+            sleep 5
+            echo "foreground after send: $(foreground)"
+            adb exec-out screencap -p > docs/screenshots/card.png
             ls -l docs/screenshots
 
       - name: Upload screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: null-screenshots
           path: docs/screenshots/*.png
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Commit screenshots
+        if: success()
         run: |
           git config user.name "null-ci"
           git config user.email "actions@users.noreply.github.com"
