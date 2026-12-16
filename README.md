@@ -11,10 +11,13 @@ This repository is **Phase 1: The Shell**.
 ## Screens
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="The Null shell: status strip, mark, command bar" width="300">
+  <img src="docs/screenshots/home.png" alt="The Null shell: status strip, mark and command bar" width="290">
+  <img src="docs/screenshots/card.png" alt="A SummaryCard answering a command" width="290">
 </p>
 
-The shell running on a Pixel-class emulator (API 34): clock and battery, the active agent pill (`on-device` when no model key is set), the mark, and the command bar. Captured from the running app by `.github/workflows/screenshots.yml`, not a mockup.
+Left, the empty shell: clock and battery, the active agent pill (`on-device` when no model key is set), the mark, the command bar. Right, one command answered: `what can you do` produced a `SummaryCard` from the on-device provider, rendered in the card stack with the command kept as a label above it.
+
+Both are captures from the debug APK on a Pixel-class API 34 emulator by `.github/workflows/screenshots.yml`, not mockups.
 
 ## What Phase 1 does
 
@@ -48,6 +51,14 @@ cd null-launcher
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Debug builds also accept a command on the launch intent, so tooling and the screenshot workflow can drive the shell without typing:
+
+```bash
+adb shell "am start -n com.vedant.nullapp/.MainActivity --es com.vedant.nullapp.extra.COMMAND 'what can you do'"
+```
+
+Release builds ignore that extra.
 
 Requires JDK 17 and Android SDK 35. `minSdk` is 26, `targetSdk` is 35.
 
