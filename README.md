@@ -82,6 +82,23 @@ With no key, Null still works: fast paths run, and everything else is answered b
 
 Optional overrides: `GEMINI_MODEL` (default `gemini-2.0-flash`), `OPENAI_MODEL` (default `gpt-4o-mini`).
 
+## Release signing
+
+Release APKs are signed with a project keystore that is **not** in this repository. It lives in two places: the GitHub Actions secrets below, and a base64 backup in the owner's vault. Keep it. Android will not install an update signed with a different key, so losing it means a fresh install with a new package identity for every user.
+
+Repository secrets used by `.github/workflows/release.yml`:
+
+| Secret | What it is |
+| --- | --- |
+| `NULL_KEYSTORE_BASE64` | The keystore file, base64-encoded |
+| `NULL_KEYSTORE_PASSWORD` | Keystore password |
+| `NULL_KEY_ALIAS` | Key alias inside the keystore |
+| `NULL_KEY_PASSWORD` | Password for that key |
+
+The build reads them as environment variables (`NULL_KEYSTORE_PATH`, `NULL_KEYSTORE_PASSWORD`, `NULL_KEY_ALIAS`, `NULL_KEY_PASSWORD`). With no keystore present, `assembleRelease` produces an unsigned APK and nothing else changes, so a local build never needs the key.
+
+Pushing a `v*` tag builds one APK per ABI plus a universal APK and attaches all four to the GitHub Release.
+
 ## Safety rules in code
 
 - `DeepLinkPolicy` allows only `https`, `http`, `upi`, `tel`, `mailto`, `sms`, `geo`, `market`, and rejects `javascript:`, `file:`, `content:`, `intent:`, `data:`, `blob:`, `about:`. A `upi:` link must carry a payee address.

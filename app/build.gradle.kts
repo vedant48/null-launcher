@@ -16,6 +16,16 @@ val localProperties = Properties().apply {
 fun secret(name: String): String =
     (localProperties.getProperty(name) ?: System.getenv(name) ?: "").trim()
 
+val releaseKeystorePath: String = System.getenv("NULL_KEYSTORE_PATH").orEmpty()
+val releaseKeystorePassword: String = System.getenv("NULL_KEYSTORE_PASSWORD").orEmpty()
+val releaseKeyAlias: String = System.getenv("NULL_KEY_ALIAS").orEmpty()
+val releaseKeyPassword: String = System.getenv("NULL_KEY_PASSWORD").orEmpty()
+val hasReleaseKey: Boolean =
+    releaseKeystorePath.isNotEmpty() &&
+        File(releaseKeystorePath).exists() &&
+        releaseKeystorePassword.isNotEmpty() &&
+        releaseKeyAlias.isNotEmpty()
+
 android {
     namespace = "com.vedant.nullapp"
     compileSdk = 35
@@ -33,10 +43,35 @@ android {
         buildConfigField("String", "OPENAI_MODEL", "\"${secret("OPENAI_MODEL").ifEmpty { "gpt-4o-mini" }}\"")
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
+    // One APK per ABI plus a universal one, so a sideload lands on the smallest
+    // build that fits the phone.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
         }
     }
 
