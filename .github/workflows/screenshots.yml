@@ -46,11 +46,23 @@ jobs:
           script: |
             set -e
             adb install -r app/build/outputs/apk/debug/app-debug.apk
+            mkdir -p docs/screenshots
+
+            # Empty shell.
             adb shell am start -n com.vedant.nullapp/.MainActivity
             sleep 12
             adb shell dumpsys window | grep -m1 mCurrentFocus || true
-            mkdir -p docs/screenshots
             adb exec-out screencap -p > docs/screenshots/home.png
+
+            # One answered command: the debug build takes a command from the launch intent,
+            # so no UI typing is needed.
+            adb shell am force-stop com.vedant.nullapp
+            sleep 2
+            adb shell "am start -n com.vedant.nullapp/.MainActivity --es com.vedant.nullapp.extra.COMMAND 'what can you do'"
+            sleep 6
+            adb shell dumpsys window | grep -m1 mCurrentFocus || true
+            adb exec-out screencap -p > docs/screenshots/card.png
+
             ls -l docs/screenshots
 
       - name: Upload screenshots

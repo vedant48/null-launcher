@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -42,8 +43,14 @@ import com.vedant.nullapp.shell.component.CommandBar
 import com.vedant.nullapp.shell.component.StatusStrip
 
 @Composable
-fun LauncherRoute(viewModel: LauncherViewModel = hiltViewModel()) {
+fun LauncherRoute(
+    command: String? = null,
+    viewModel: LauncherViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsState()
+    LaunchedEffect(command) {
+        if (!command.isNullOrBlank()) viewModel.submit(command)
+    }
     LauncherScreen(
         state = state,
         onSubmit = viewModel::submit,

@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.vedant.nullapp.BuildConfig
 import com.vedant.nullapp.core.designsystem.theme.NullTheme
 import com.vedant.nullapp.shell.LauncherRoute
 import dagger.hilt.android.AndroidEntryPoint
@@ -19,9 +20,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val debugCommand = if (BuildConfig.DEBUG) intent?.getStringExtra(EXTRA_COMMAND) else null
         setContent {
             NullTheme {
-                LauncherRoute()
+                LauncherRoute(command = debugCommand)
             }
         }
     }
@@ -29,5 +31,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+    }
+
+    companion object {
+        /**
+         * Debug builds only: lets tooling (the screenshot workflow) hand the
+         * shell one command at launch. Release builds never read it.
+         */
+        const val EXTRA_COMMAND = "com.vedant.nullapp.extra.COMMAND"
     }
 }
