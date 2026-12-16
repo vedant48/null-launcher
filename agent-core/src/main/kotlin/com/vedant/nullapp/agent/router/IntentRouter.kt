@@ -48,6 +48,14 @@ class IntentRouter @Inject constructor(
                         RouteSource.FAST_PATH,
                     )
                 }
+                return RouterOutcome(
+                    source = RouteSource.FAST_PATH,
+                    card = SummaryCard(
+                        id = Ids.newCardId(),
+                        headline = "No app called \"${match.appName}\"",
+                        body = "Null checked the apps installed on this phone and did not find it. Say the exact name, or tell me what you want to do instead.",
+                    ),
+                )
             }
 
             is FastPathMatch.OpenLink -> {
