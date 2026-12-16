@@ -48,10 +48,11 @@ jobs:
       - name: Prepare signing environment
         env:
           RAW_STORE_PASSWORD: ${{ secrets.NULL_STORE_PASSWORD }}
-          RAW_KEY_PASSWORD: ${{ secrets.NULL_KEY_PASS }}
+          RAW_KEY_PASSWORD: ${{ secrets.NULL_STORE_PASSWORD }}
           RAW_KEY_ALIAS: ${{ secrets.NULL_KEY_ALIAS }}
         run: |
-          # Secrets can carry a trailing newline; a password with one cannot open the key.
+          # The keystore is PKCS12, where the key password must equal the store password;
+          # Java ignores a separate key password. Trim CR/LF because a secret can carry them.
           trim() { printf '%s' "$1" | tr -d '\r\n'; }
           {
             echo "NULL_KEYSTORE_PATH=$RUNNER_TEMP/null-release.jks"
