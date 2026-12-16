@@ -6,13 +6,20 @@ import com.vedant.nullapp.agent.provider.ProviderRegistry
 import com.vedant.nullapp.agent.router.Ids
 import com.vedant.nullapp.agent.router.IntentRouter
 import com.vedant.nullapp.agent.router.RouterOutcome
+import android.content.Intent
 import com.vedant.nullapp.core.model.ActionConfirmCard
+import com.vedant.nullapp.core.model.ActionKind
+import com.vedant.nullapp.core.model.PendingAction
+import com.vedant.nullapp.core.model.RiskLevel
 import com.vedant.nullapp.core.model.ProviderKind
 import com.vedant.nullapp.core.model.RouteSource
 import com.vedant.nullapp.core.model.ShellPreferencesRepository
 import com.vedant.nullapp.core.model.TurnHistoryRepository
 import com.vedant.nullapp.core.model.TurnRecord
 import com.vedant.nullapp.core.model.TurnStatus
+import com.vedant.nullapp.updater.AppVersion
+import com.vedant.nullapp.updater.UpdateRepository
+import com.vedant.nullapp.updater.UpdateState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +37,13 @@ class LauncherViewModel @Inject constructor(
     private val history: TurnHistoryRepository,
     private val preferences: ShellPreferencesRepository,
     private val providers: ProviderRegistry,
+    private val updater: UpdateRepository,
+    private val appVersion: AppVersion,
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch { updater.check(appVersion.versionCode) }
+    }
 
     private data class Transient(
         val busy: Boolean = false,
@@ -45,7 +58,8 @@ class LauncherViewModel @Inject constructor(
         transient,
         history.observeRecent(HISTORY_LIMIT),
         preferences.provider,
-    ) { local, turns, provider ->
+        updater.state,
+    ) { local, turns, provider, update ->
         LauncherUiState(
             provider = provider,
             providerConfigured = providers.isConfigured(provider),
@@ -53,6 +67,8 @@ class LauncherViewModel @Inject constructor(
             pending = local.pending,
             busy = local.busy,
             error = local.error,
+            update = update,
+            canInstallUpdate = updater.canInstall(),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -81,8 +97,38 @@ class LauncherViewModel @Inject constructor(
         }
     }
 
+    /** Puts an install card in front of the user instead of installing anything. */
+    fun requestUpdate() {
+        val available = updater.state.value as? UpdateState.Available ?: return
+        transient.update {
+            it.copy(
+                pending = ActionConfirmCard(
+                    id = Ids.newCardId(),
+                    headline = "Install Null ${available.versionName}",
+                    detail = "Downloads the ${available.assetKey} APK, checks it against the published SHA-256, then opens the system installer. Nothing installs until you tap through that too.",
+                    action = PendingAction(
+                        kind = ActionKind.INSTALL_UPDATE,
+                        label = "Install update",
+                        target = available.assetKey,
+                        risk = RiskLevel.HIGH,
+                    ),
+                ),
+                pendingTurnId = null,
+                error = null,
+            )
+        }
+    }
+
+    fun updatePermissionIntent(): Intent = updater.permissionIntent()
+
+    fun dismissUpdate() = updater.dismiss()
+
     fun confirm() {
         val card = transient.value.pending ?: return
+        if (card.action.kind == ActionKind.INSTALL_UPDATE) {
+            installUpdate(card)
+            return
+        }
         val turnId = transient.value.pendingTurnId
         viewModelScope.launch {
             transient.update { it.copy(busy = true, pending = null) }
@@ -92,6 +138,22 @@ class LauncherViewModel @Inject constructor(
             }
             record(Ids.newTurnId(), card.headline, outcome)
             transient.update { it.copy(busy = false, pendingTurnId = null, error = outcome.error) }
+        }
+    }
+
+    private fun installUpdate(card: ActionConfirmCard) {
+        viewModelScope.launch {
+            transient.update { it.copy(busy = true, pending = null) }
+            val started = updater.downloadAndInstall(card.headline.removePrefix("Install Null "), card.action.target)
+            record(
+                Ids.newTurnId(),
+                card.headline,
+                RouterOutcome(
+                    source = RouteSource.MODEL,
+                    error = if (started) null else "The update did not install",
+                ),
+            )
+            transient.update { it.copy(busy = false) }
         }
     }
 

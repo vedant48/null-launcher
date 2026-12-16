@@ -28,6 +28,7 @@ dependencies {
     api(project(":core:model"))
     implementation(project(":core:designsystem"))
     implementation(project(":agent-core"))
+    implementation(project(":updater"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)

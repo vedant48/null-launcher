@@ -21,6 +21,9 @@ enum class ActionKind {
 
     /** A query handed to the default browser. */
     WEB_SEARCH,
+
+    /** A verified app update handed to the system installer. */
+    INSTALL_UPDATE,
 }
 
 @Serializable

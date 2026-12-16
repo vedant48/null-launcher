@@ -99,6 +99,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":agent-core"))
     implementation(project(":ui-shell"))
+    implementation(project(":updater"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
