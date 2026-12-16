@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.vedant.nulllauncher.shell"
+    namespace = "com.vedant.nullapp.shell"
     compileSdk = 35
     defaultConfig {
         minSdk = 26

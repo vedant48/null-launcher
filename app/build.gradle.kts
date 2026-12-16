@@ -17,11 +17,11 @@ fun secret(name: String): String =
     (localProperties.getProperty(name) ?: System.getenv(name) ?: "").trim()
 
 android {
-    namespace = "com.vedant.nulllauncher"
+    namespace = "com.vedant.nullapp"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.vedant.nulllauncher"
+        applicationId = "com.vedant.nullapp"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
