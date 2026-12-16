@@ -121,7 +121,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
-          name: Null ${{ inputs.tag || github.ref_name }} - Phase 1 shell
+          name: Null ${{ inputs.tag || github.ref_name }}
           body_path: ${{ env.RELEASE_NOTES }}
           files: |
             app/build/outputs/apk/release/*.apk
