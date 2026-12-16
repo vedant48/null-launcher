@@ -34,6 +34,9 @@ class AndroidLinkExecutor @Inject constructor(
             ActionKind.WEB_SEARCH -> launchUri(
                 "https://www.google.com/search?q=" + URLEncoder.encode(action.target, "UTF-8"),
             )
+
+            // Updates go through the updater module, which verifies the download first.
+            ActionKind.INSTALL_UPDATE -> ExecutionResult.Failed("Updates are handled by the updater")
         }
     }
 
