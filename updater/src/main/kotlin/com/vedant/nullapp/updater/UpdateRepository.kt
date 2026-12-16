@@ -31,16 +31,24 @@ class UpdateRepository @Inject constructor(
     private val client: HttpClient,
     private val checker: UpdateChecker,
     private val installer: UpdateInstaller,
+    private val preferences: UpdatePreferences,
     @ApplicationContext private val context: Context,
 ) {
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state
 
-    suspend fun check(currentVersionCode: Int) {
+    /**
+     * Asks GitHub for the latest release, at most once every few hours: a
+     * launcher starts far too often to hit the network on every unlock.
+     */
+    suspend fun check(currentVersionCode: Int, force: Boolean = false) {
         if (_state.value is UpdateState.Downloading) return
+        val now = System.currentTimeMillis()
+        if (!force && !preferences.isDue(now)) return
         _state.value = UpdateState.Checking
         _state.value = checker.latest(currentVersionCode, Build.SUPPORTED_ABIS.toList())
+        preferences.markChecked(now)
     }
 
     fun dismiss() {
