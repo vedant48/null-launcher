@@ -1,6 +1,7 @@
 package com.vedant.nullapp.updater
 
 import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import android.os.Build
 import com.vedant.nullapp.core.model.CardJson
 import io.ktor.client.HttpClient
@@ -30,7 +31,7 @@ class UpdateRepository @Inject constructor(
     private val client: HttpClient,
     private val checker: UpdateChecker,
     private val installer: UpdateInstaller,
-    private val context: Context,
+    @ApplicationContext private val context: Context,
 ) {
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)

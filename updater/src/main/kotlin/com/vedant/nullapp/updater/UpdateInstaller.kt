@@ -5,12 +5,13 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 
 /** Hands a verified APK to the system installer. Never installs by itself. */
 class UpdateInstaller @Inject constructor(
-    private val context: Context,
+    @ApplicationContext private val context: Context,
 ) {
 
     fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
