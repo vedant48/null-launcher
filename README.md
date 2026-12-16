@@ -97,7 +97,11 @@ Repository secrets used by `.github/workflows/release.yml`:
 
 The build reads them as environment variables (`NULL_KEYSTORE_PATH`, `NULL_KEYSTORE_PASSWORD`, `NULL_KEY_ALIAS`, `NULL_KEY_PASSWORD`); the workflow maps the two password secrets onto the last two. With no keystore present, `assembleRelease` produces an unsigned APK and nothing else changes, so a local build never needs the key.
 
-Pushing a `v*` tag builds one APK per ABI plus a universal APK and attaches all four to the GitHub Release.
+The keystore is PKCS12, so the key password must equal the store password; `NULL_KEY_PASS` exists but is not used by the workflow.
+
+A tag pushed with a deploy key does not start a workflow in this repository, so a release is started by hand: Actions -> Release -> Run workflow, with the tag in its input. That builds one APK per ABI plus a universal APK, generates `update.json` with the version code and each APK's SHA-256, and attaches all five files to the release.
+
+Because the updater in the app installs over this build, a changed keystore breaks updates for everyone who installed from here. Keep it.
 
 ## Safety rules in code
 
