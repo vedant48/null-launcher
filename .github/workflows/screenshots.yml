@@ -70,3 +70,23 @@ jobs:
             adb exec-out screencap -p > docs/screenshots/card.png
 
             ls -l docs/screenshots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: null-screenshots
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit screenshots
+        run: |
+          git config user.name "null-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/screenshots
+          if git diff --cached --quiet; then
+            echo "no screenshot changes"
+          else
+            git commit -m "Add emulator screenshots [skip ci]"
+            git push origin HEAD:phase-1-shell
+          fi
