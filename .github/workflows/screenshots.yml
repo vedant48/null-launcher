@@ -1,0 +1,86 @@
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["phase-1-shell"]
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    name: Capture the shell from a running emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and capture
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -e
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            mkdir -p docs/screenshots
+
+            # Empty shell.
+            adb shell am start -n com.vedant.nullapp/.MainActivity
+            sleep 12
+            adb shell dumpsys window | grep -m1 mCurrentFocus || true
+            adb exec-out screencap -p > docs/screenshots/home.png
+
+            # One answered command: the debug build takes a command from the launch intent,
+            # so no UI typing is needed.
+            adb shell am force-stop com.vedant.nullapp
+            sleep 2
+            adb shell "am start -n com.vedant.nullapp/.MainActivity --es com.vedant.nullapp.extra.COMMAND 'what can you do'"
+            sleep 6
+            adb shell dumpsys window | grep -m1 mCurrentFocus || true
+            adb exec-out screencap -p > docs/screenshots/card.png
+
+            ls -l docs/screenshots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: null-screenshots
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit screenshots
+        run: |
+          git config user.name "null-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/screenshots
+          if git diff --cached --quiet; then
+            echo "no screenshot changes"
+          else
+            git commit -m "Refresh the shell screenshot [skip ci]"
+            git push origin HEAD:phase-1-shell
+          fi
