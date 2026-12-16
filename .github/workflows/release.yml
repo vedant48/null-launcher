@@ -45,12 +45,22 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/null-release.jks"
           ls -l "$RUNNER_TEMP/null-release.jks"
 
-      - name: Assemble signed release APKs
+      - name: Prepare signing environment
         env:
-          NULL_KEYSTORE_PATH: ${{ runner.temp }}/null-release.jks
-          NULL_KEYSTORE_PASSWORD: ${{ secrets.NULL_STORE_PASSWORD }}
-          NULL_KEY_ALIAS: ${{ secrets.NULL_KEY_ALIAS }}
-          NULL_KEY_PASSWORD: ${{ secrets.NULL_KEY_PASS }}
+          RAW_STORE_PASSWORD: ${{ secrets.NULL_STORE_PASSWORD }}
+          RAW_KEY_PASSWORD: ${{ secrets.NULL_KEY_PASS }}
+          RAW_KEY_ALIAS: ${{ secrets.NULL_KEY_ALIAS }}
+        run: |
+          # Secrets can carry a trailing newline; a password with one cannot open the key.
+          trim() { printf '%s' "$1" | tr -d '\r\n'; }
+          {
+            echo "NULL_KEYSTORE_PATH=$RUNNER_TEMP/null-release.jks"
+            echo "NULL_KEYSTORE_PASSWORD=$(trim "$RAW_STORE_PASSWORD")"
+            echo "NULL_KEY_ALIAS=$(trim "$RAW_KEY_ALIAS")"
+            echo "NULL_KEY_PASSWORD=$(trim "$RAW_KEY_PASSWORD")"
+          } >> "$GITHUB_ENV"
+
+      - name: Assemble signed release APKs
         run: ./gradlew --no-daemon --stacktrace :app:assembleRelease
 
       - name: Verify every APK is signed
